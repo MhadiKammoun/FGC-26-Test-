@@ -197,9 +197,8 @@ public class MatchFlowManager : MonoBehaviour
             uiAudioSource.playOnAwake = false;
         }
 
-        // PC scene: keep the mouse available for UI interaction.
-        Cursor.visible = true;
-        Cursor.lockState = CursorLockMode.None;
+        // Default menu state: cursor is unlocked and visible
+        SetCursorLocked(false);
     }
 
     private void OnEnable()
@@ -222,9 +221,8 @@ public class MatchFlowManager : MonoBehaviour
         ResetTimeScale();
         AudioListener.pause = false;
 
-        // Keep the PC cursor available.
-        Cursor.visible = true;
-        Cursor.lockState = CursorLockMode.None;
+        // Restore unlocked cursor when disabled
+        SetCursorLocked(false);
     }
 
     private void Start()
@@ -260,9 +258,7 @@ public class MatchFlowManager : MonoBehaviour
 
         if (matchTimer != null) matchTimer.OnMatchTimerEnd += HandleMatchEnded;
 
-        // Ensure cursor is available when the scene starts.
-        Cursor.visible = true;
-        Cursor.lockState = CursorLockMode.None;
+        SetCursorLocked(false);
     }
 
     private void OnDestroy()
@@ -272,8 +268,7 @@ public class MatchFlowManager : MonoBehaviour
         ResetTimeScale();
         AudioListener.pause = false;
 
-        Cursor.visible = true;
-        Cursor.lockState = CursorLockMode.None;
+        SetCursorLocked(false);
     }
 
     private void RegisterButtonClickAudio(Button btn)
@@ -311,6 +306,9 @@ public class MatchFlowManager : MonoBehaviour
         if (setupFieldButton != null) setupFieldButton.interactable = false;
         if (welcomePanel != null) welcomePanel.SetActive(false);
         if (setupStatusPanel != null) setupStatusPanel.SetActive(true);
+
+        // Keep cursor unlocked for setup UI interactions
+        SetCursorLocked(false);
 
         if (wallSpawnerAnimator != null)
         {
@@ -411,10 +409,8 @@ public class MatchFlowManager : MonoBehaviour
         if (matchTimer != null)
             matchTimer.StartTimer();
 
-        // FIX:
-        // This scene is PC-only, so do NOT hide or lock the mouse.
-        Cursor.visible = true;
-        Cursor.lockState = CursorLockMode.None;
+        // Lock and hide cursor exclusively during the active match view
+        SetCursorLocked(true);
     }
 
     private void HandleMatchEnded()
@@ -423,6 +419,10 @@ public class MatchFlowManager : MonoBehaviour
         isSettling = true;
 
         SetTargetScriptsActive(false);
+
+        // Match ended: unlock cursor for post-match settling and results
+        SetCursorLocked(false);
+
         StartCoroutine(SettlingPeriodRoutine());
     }
 
@@ -491,8 +491,7 @@ public class MatchFlowManager : MonoBehaviour
         if (matchHudPanel != null) matchHudPanel.SetActive(false);
         if (resultsPanel != null) resultsPanel.SetActive(true);
 
-        Cursor.visible = true;
-        Cursor.lockState = CursorLockMode.None;
+        SetCursorLocked(false);
     }
 
     #endregion
@@ -521,8 +520,8 @@ public class MatchFlowManager : MonoBehaviour
         if (pauseMenuPanel != null) pauseMenuPanel.SetActive(true);
         if (controlsPanel != null) controlsPanel.SetActive(false);
 
-        Cursor.visible = true;
-        Cursor.lockState = CursorLockMode.None;
+        // Unlock cursor for pause menu interaction
+        SetCursorLocked(false);
     }
 
     public void UnpauseGame()
@@ -536,22 +535,24 @@ public class MatchFlowManager : MonoBehaviour
         if (pauseMenuPanel != null) pauseMenuPanel.SetActive(false);
         if (controlsPanel != null) controlsPanel.SetActive(false);
 
-        // FIX:
-        // Keep mouse visible and unlocked in this PC-only scene.
-        Cursor.visible = true;
-        Cursor.lockState = CursorLockMode.None;
+        // Resumed match: lock cursor back for gameplay
+        SetCursorLocked(true);
     }
 
     public void OpenControlsSubPanel()
     {
         if (controlsPanel != null) controlsPanel.SetActive(true);
         if (pauseMenuPanel != null) pauseMenuPanel.SetActive(false);
+
+        SetCursorLocked(false);
     }
 
     public void CloseControlsSubPanel()
     {
         if (controlsPanel != null) controlsPanel.SetActive(false);
         if (pauseMenuPanel != null) pauseMenuPanel.SetActive(true);
+
+        SetCursorLocked(false);
     }
 
     public void ReloadCurrentScene()
@@ -561,8 +562,7 @@ public class MatchFlowManager : MonoBehaviour
         Time.fixedDeltaTime = originalFixedDeltaTime;
         AudioListener.pause = false;
 
-        Cursor.visible = true;
-        Cursor.lockState = CursorLockMode.None;
+        SetCursorLocked(false);
 
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
@@ -570,6 +570,20 @@ public class MatchFlowManager : MonoBehaviour
     #endregion
 
     #region Helpers
+
+    private void SetCursorLocked(bool locked)
+    {
+        if (locked)
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
+        else
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+    }
 
     private void SetTimeScale(float scale)
     {

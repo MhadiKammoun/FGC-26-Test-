@@ -14,16 +14,16 @@ EditorBuildSettings:
   - enabled: 0
     path: Assets/Scenes/VR No Good.unity
     guid: a2dbc656eb4d2fe40ae3babd1ec51424
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Official Scens/Game.unity
     guid: af4e04193ca53834ba8960845d26cd17
   - enabled: 0
     path: Assets/Scenes/Official Scens/Game Mobil.unity
     guid: fa4b865575f861d4c8505c6fe282a403
-  - enabled: 0
+  - enabled: 1
     path: Assets/Scenes/Official Scens/Lobby.unity
     guid: 1ef117dceaa7d9244addf6ec922cf7e0
-  - enabled: 0
+  - enabled: 1
     path: Assets/Scenes/Official Scens/Game VR.unity
     guid: 0040b7f283fd12448bc5fea643ab531b
   m_configObjects:

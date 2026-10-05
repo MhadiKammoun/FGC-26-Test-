@@ -4,6 +4,10 @@ using UnityEngine;
 
 public class RaycastBundle : MonoBehaviour
 {
+    [Header("Boundary Constraint (Optional)")]
+    [Tooltip("If assigned, hits outside this trigger collider are ignored. Leave empty for unrestricted raycasting.")]
+    [SerializeField] private Collider boundaryTrigger;
+
     [Header("Bundle Geometry")]
     [Tooltip("Radius of the raycast cylinder.")]
     public float radius = 0.5f;
@@ -38,7 +42,6 @@ public class RaycastBundle : MonoBehaviour
 
     private void OnValidate()
     {
-        // Recompute in editor when tweaking variables
         RebuildSampleGrid();
     }
 
@@ -47,13 +50,26 @@ public class RaycastBundle : MonoBehaviour
         GameObject bestTarget = null;
         float closestHitDistance = maxDistance;
 
-        for (int i = 0; i < diskSampleOffsets.Count; i++)
-        {
-            Vector3 originOffset = (transform.right * diskSampleOffsets[i].x) + (transform.up * diskSampleOffsets[i].y);
-            Vector3 rayStart = transform.position + originOffset;
+        Vector3 right = transform.right;
+        Vector3 up = transform.up;
+        Vector3 forward = transform.forward;
+        Vector3 origin = transform.position;
 
-            if (Physics.Raycast(rayStart, transform.forward, out RaycastHit hit, maxDistance, hitLayers, QueryTriggerInteraction.Ignore))
+        int sampleCount = diskSampleOffsets.Count;
+
+        for (int i = 0; i < sampleCount; i++)
+        {
+            Vector2 offset = diskSampleOffsets[i];
+            Vector3 rayStart = origin + (right * offset.x) + (up * offset.y);
+
+            if (Physics.Raycast(rayStart, forward, out RaycastHit hit, maxDistance, hitLayers, QueryTriggerInteraction.Ignore))
             {
+                // If a boundary trigger is provided, enforce that the hit point lies within it
+                if (boundaryTrigger != null && !IsInsideBoundary(hit.point))
+                {
+                    continue;
+                }
+
                 if (hit.collider.CompareTag("WildFire") && hit.distance < closestHitDistance)
                 {
                     closestHitDistance = hit.distance;
@@ -63,6 +79,20 @@ public class RaycastBundle : MonoBehaviour
         }
 
         EvaluateTargetChange(bestTarget, closestHitDistance);
+    }
+
+    private bool IsInsideBoundary(Vector3 worldPoint)
+    {
+        // 1. Fast AABB rejection test
+        if (!boundaryTrigger.bounds.Contains(worldPoint))
+        {
+            return false;
+        }
+
+        // 2. Exact test for arbitrary collider shapes (Sphere, Box, Capsule, Convex Mesh)
+        // If the point is inside or directly on the surface, ClosestPoint returns the exact point.
+        Vector3 closest = boundaryTrigger.ClosestPoint(worldPoint);
+        return (closest - worldPoint).sqrMagnitude < 0.0001f;
     }
 
     private void EvaluateTargetChange(GameObject newTarget, float distance)
@@ -136,6 +166,13 @@ public class RaycastBundle : MonoBehaviour
             Vector3 originOffset = (transform.right * diskSampleOffsets[i].x) + (transform.up * diskSampleOffsets[i].y);
             Vector3 rayStart = transform.position + originOffset;
             Gizmos.DrawLine(rayStart, rayStart + transform.forward * maxDistance);
+        }
+
+        // Visualize assigned boundary in the Scene view
+        if (boundaryTrigger != null)
+        {
+            Gizmos.color = new Color(1f, 0.92f, 0.016f, 0.35f);
+            Gizmos.DrawWireCube(boundaryTrigger.bounds.center, boundaryTrigger.bounds.size);
         }
     }
 }
